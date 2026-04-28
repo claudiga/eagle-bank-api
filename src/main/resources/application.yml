@@ -25,6 +25,11 @@ spring:
         format_sql: true
     show-sql: false
 
+jwt:
+  # 32-byte Base64-encoded HS256 signing key. Replace with a secret from a vault in production.
+  secret: "ZWFnbGUtYmFuay1zdXBlci1zZWNyZXQtand0LWtleSEh"
+  expiration-ms: 3600000
+
 logging:
   level:
     org.eagle: INFO
