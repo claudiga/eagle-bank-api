@@ -1,9 +1,14 @@
 package org.eagle.feature.user.service;
 
 import java.time.Instant;
+
+import lombok.RequiredArgsConstructor;
 import org.eagle.common.IdGenerator;
 import org.eagle.common.error.DuplicateEmailException;
+import org.eagle.common.error.ForbiddenException;
+import org.eagle.common.error.UserHasAccountsException;
 import org.eagle.common.error.UserNotFoundException;
+import org.eagle.feature.account.repository.AccountRepository;
 import org.eagle.feature.user.dto.CreateUserRequest;
 import org.eagle.feature.user.dto.UpdateUserRequest;
 import org.eagle.feature.user.dto.UserResponse;
@@ -16,24 +21,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@RequiredArgsConstructor
 public class UserService {
 
     private final UserRepository userRepository;
+    private final AccountRepository accountRepository;
     private final PasswordEncoder passwordEncoder;
     private final IdGenerator idGenerator;
     private final UserMapper userMapper;
-
-    public UserService(
-            UserRepository userRepository,
-            PasswordEncoder passwordEncoder,
-            IdGenerator idGenerator,
-            UserMapper userMapper
-    ) {
-        this.userRepository = userRepository;
-        this.passwordEncoder = passwordEncoder;
-        this.idGenerator = idGenerator;
-        this.userMapper = userMapper;
-    }
 
     @Transactional
     public UserResponse createUser(CreateUserRequest request) {
@@ -57,16 +52,13 @@ public class UserService {
         }
     }
 
-    public UserResponse getUser(String userId) {
-        return userRepository.findByUserId(userId)
-                .map(userMapper::toResponse)
-                .orElseThrow(() -> new UserNotFoundException(userId));
+    public UserResponse getUser(String userId, String requestingUserId) {
+        return userMapper.toResponse(findAndAuthorize(userId, requestingUserId));
     }
 
     @Transactional
-    public UserResponse updateUser(String userId, UpdateUserRequest request) {
-        User user = userRepository.findByUserId(userId)
-                .orElseThrow(() -> new UserNotFoundException(userId));
+    public UserResponse updateUser(String userId, UpdateUserRequest request, String requestingUserId) {
+        User user = findAndAuthorize(userId, requestingUserId);
 
         if (request.name() != null) user.setName(request.name());
         if (request.address() != null) user.setAddress(userMapper.toAddress(request.address()));
@@ -82,9 +74,23 @@ public class UserService {
     }
 
     @Transactional
-    public void deleteUser(String userId) {
+    public void deleteUser(String userId, String requestingUserId) {
+        User user = findAndAuthorize(userId, requestingUserId);
+        if (accountRepository.existsByUserUserId(userId)) {
+            throw new UserHasAccountsException();
+        }
+        userRepository.delete(user);
+    }
+
+    // Find by public id (404 if absent), then enforce that the requesting user is the owner
+    // (403 if not). The order matters — a stranger should not be able to enumerate userIds
+    // by observing 403-vs-404 responses on a non-existent id.
+    private User findAndAuthorize(String userId, String requestingUserId) {
         User user = userRepository.findByUserId(userId)
                 .orElseThrow(() -> new UserNotFoundException(userId));
-        userRepository.delete(user);
+        if (!userId.equals(requestingUserId)) {
+            throw new ForbiddenException();
+        }
+        return user;
     }
 }

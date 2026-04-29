@@ -1,21 +1,23 @@
-package org.eagle.feature.auth.controller;
+package org.eagle;
+
 
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import lombok.RequiredArgsConstructor;
 import org.eagle.feature.user.repository.UserRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@RequiredArgsConstructor
 class AuthControllerIT {
 
     private static final String CREATE_USER_PAYLOAD = """
@@ -33,8 +35,8 @@ class AuthControllerIT {
             }
             """;
 
-    @Autowired private MockMvc mockMvc;
-    @Autowired private UserRepository userRepository;
+    private final MockMvc mockMvc;
+    private final UserRepository userRepository;
 
     @BeforeEach
     void createUser() throws Exception {

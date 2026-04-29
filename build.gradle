@@ -21,6 +21,35 @@ ext {
     cucumberVersion = '7.20.1'
 }
 
+// ── Source sets ──────────────────────────────────────────────────────────────
+// Three sibling test source sets so each can be run in isolation:
+//   test            — pure-unit tests (Mockito, no Spring context)
+//   integrationTest — Spring Boot + MockMvc controller tests
+//   bddTest         — Cucumber acceptance scenarios
+sourceSets {
+    integrationTest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+    bddTest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+// integrationTest and bddTest inherit every test dependency declared below
+// (including the Lombok compile-only + annotation-processor configs).
+configurations {
+    integrationTestImplementation.extendsFrom testImplementation
+    integrationTestRuntimeOnly.extendsFrom testRuntimeOnly
+    integrationTestCompileOnly.extendsFrom testCompileOnly
+    integrationTestAnnotationProcessor.extendsFrom testAnnotationProcessor
+    bddTestImplementation.extendsFrom testImplementation
+    bddTestRuntimeOnly.extendsFrom testRuntimeOnly
+    bddTestCompileOnly.extendsFrom testCompileOnly
+    bddTestAnnotationProcessor.extendsFrom testAnnotationProcessor
+}
+
 dependencies {
     // JWT (JJWT 0.12.x — jjwt-api on compile path; impl + jackson as runtime only)
     implementation 'io.jsonwebtoken:jjwt-api:0.12.6'
@@ -35,7 +64,15 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     runtimeOnly 'com.h2database:h2'
 
-    // Test dependencies
+    // Lombok — compile-time only; the annotation processor generates constructors,
+    // getters, etc. Nothing Lombok-related ships in the runtime jar.
+    compileOnly 'org.projectlombok:lombok:1.18.34'
+    annotationProcessor 'org.projectlombok:lombok:1.18.34'
+    testCompileOnly 'org.projectlombok:lombok:1.18.34'
+    testAnnotationProcessor 'org.projectlombok:lombok:1.18.34'
+
+    // Test dependencies — shared across all three test source sets via the
+    // configurations { ... extendsFrom testImplementation } wiring above.
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     // Spring Boot 4 modularised testing — MockMvc auto-config (and @AutoConfigureMockMvc)
     // now lives in spring-boot-webmvc-test, the companion to spring-boot-starter-webmvc.
@@ -48,7 +85,36 @@ dependencies {
     testRuntimeOnly   'org.junit.platform:junit-platform-launcher'
 }
 
+// Tell Spring's TestContext to autowire test-class constructor parameters.
+// Required for the @RequiredArgsConstructor-generated constructors on @SpringBootTest classes
+// — JUnit 5 won't resolve those parameters from the ApplicationContext otherwise.
+def springAutowireConstructor = ['spring.test.constructor.autowire.mode': 'all']
+
 tasks.named('test', Test) {
     useJUnitPlatform()
+    systemProperties springAutowireConstructor
+}
+
+tasks.register('integrationTest', Test) {
+    description = 'Runs Spring Boot integration tests (controller + MockMvc).'
+    group = 'verification'
+    testClassesDirs = sourceSets.integrationTest.output.classesDirs
+    classpath = sourceSets.integrationTest.runtimeClasspath
+    useJUnitPlatform()
+    systemProperties springAutowireConstructor
+    shouldRunAfter('test')
+}
+
+tasks.register('bddTest', Test) {
+    description = 'Runs Cucumber BDD acceptance scenarios.'
+    group = 'verification'
+    testClassesDirs = sourceSets.bddTest.output.classesDirs
+    classpath = sourceSets.bddTest.runtimeClasspath
+    useJUnitPlatform()
     systemProperty 'cucumber.junit-platform.naming-strategy', 'long'
+    shouldRunAfter('integrationTest')
+}
+
+tasks.named('check') {
+    dependsOn 'integrationTest', 'bddTest'
 }

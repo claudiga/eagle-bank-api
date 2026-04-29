@@ -1,4 +1,5 @@
-package org.eagle.feature.user.controller;
+package org.eagle;
+
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.matchesPattern;
@@ -12,11 +13,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Optional;
+import lombok.RequiredArgsConstructor;
 import org.eagle.feature.user.entity.User;
 import org.eagle.feature.user.repository.UserRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -25,6 +26,7 @@ import org.springframework.test.web.servlet.MvcResult;
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@RequiredArgsConstructor
 class UserControllerIT {
 
     private static final String VALID_PAYLOAD = """
@@ -44,9 +46,9 @@ class UserControllerIT {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    @Autowired private MockMvc mockMvc;
-    @Autowired private UserRepository userRepository;
-    @Autowired private PasswordEncoder passwordEncoder;
+    private final MockMvc mockMvc;
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
     @AfterEach
     void cleanUp() {

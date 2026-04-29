@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import org.eagle.common.IdGenerator;
 import org.eagle.common.error.DuplicateEmailException;
+import org.eagle.feature.account.repository.AccountRepository;
 import org.eagle.feature.user.dto.AddressDto;
 import org.eagle.feature.user.dto.CreateUserRequest;
 import org.eagle.feature.user.dto.UserResponse;
@@ -29,6 +30,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 class UserServiceTest {
 
     @Mock private UserRepository userRepository;
+    @Mock private AccountRepository accountRepository;
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private IdGenerator idGenerator;
 
@@ -46,7 +48,7 @@ class UserServiceTest {
 
     @BeforeEach
     void setUp() {
-        userService = new UserService(userRepository, passwordEncoder, idGenerator, new UserMapper());
+        userService = new UserService(userRepository, accountRepository, passwordEncoder, idGenerator, new UserMapper());
     }
 
     @Test

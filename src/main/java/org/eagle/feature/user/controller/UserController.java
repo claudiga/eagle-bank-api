@@ -1,7 +1,7 @@
 package org.eagle.feature.user.controller;
 
 import jakarta.validation.Valid;
-import org.eagle.common.error.ForbiddenException;
+import lombok.RequiredArgsConstructor;
 import org.eagle.feature.user.dto.CreateUserRequest;
 import org.eagle.feature.user.dto.UpdateUserRequest;
 import org.eagle.feature.user.dto.UserResponse;
@@ -20,13 +20,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/v1/users")
+@RequiredArgsConstructor
 public class UserController {
 
     private final UserService userService;
-
-    public UserController(UserService userService) {
-        this.userService = userService;
-    }
 
     @PostMapping
     public ResponseEntity<UserResponse> createUser(@Valid @RequestBody CreateUserRequest request) {
@@ -35,8 +32,7 @@ public class UserController {
 
     @GetMapping("/{userId}")
     public ResponseEntity<UserResponse> getUser(@PathVariable String userId, Authentication auth) {
-        requireSelf(auth, userId);
-        return ResponseEntity.ok(userService.getUser(userId));
+        return ResponseEntity.ok(userService.getUser(userId, auth.getName()));
     }
 
     @PatchMapping("/{userId}")
@@ -44,20 +40,12 @@ public class UserController {
             @PathVariable String userId,
             @Valid @RequestBody UpdateUserRequest request,
             Authentication auth) {
-        requireSelf(auth, userId);
-        return ResponseEntity.ok(userService.updateUser(userId, request));
+        return ResponseEntity.ok(userService.updateUser(userId, request, auth.getName()));
     }
 
     @DeleteMapping("/{userId}")
     public ResponseEntity<Void> deleteUser(@PathVariable String userId, Authentication auth) {
-        requireSelf(auth, userId);
-        userService.deleteUser(userId);
+        userService.deleteUser(userId, auth.getName());
         return ResponseEntity.noContent().build();
-    }
-
-    private void requireSelf(Authentication auth, String userId) {
-        if (!auth.getName().equals(userId)) {
-            throw new ForbiddenException();
-        }
     }
 }

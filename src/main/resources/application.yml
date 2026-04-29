@@ -26,7 +26,7 @@ spring:
     show-sql: false
 
 jwt:
-  # 32-byte Base64-encoded HS256 signing key. Replace with a secret from a vault in production.
+  # For production we would typically inject this value from some vault or at least have it encrypted and decrypt it with some secret from the env.
   secret: "ZWFnbGUtYmFuay1zdXBlci1zZWNyZXQtand0LWtleSEh"
   expiration-ms: 3600000
 
